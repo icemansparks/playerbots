@@ -1436,10 +1436,10 @@ public:
             (actionName == "move to travel target") ||
             (actionName == "choose travel target") ||
             (actionName == "reset travel target") ||
-            (actionName == "bg move to start") ||
-            (actionName == "bg move to objective") ||
-            (actionName == "bg check objective") ||
-            (actionName == "bg check flag") ||
+            (actionName == "move to start") ||
+            (actionName == "move to objective") ||
+            (actionName == "check objective") ||
+            (actionName == "check flag") ||
             (actionName == "attack enemy flag carrier") ||
             (actionName == "travel") ||
             (actionName == "move to suppression device") ||
