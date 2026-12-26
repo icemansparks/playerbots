@@ -1596,7 +1596,14 @@ public:
             (actionName == "set dead state") ||
             (actionName == "update pvp strats") ||
             (actionName == "update pve strats") ||
-            (actionName == "update raid strats"))
+            (actionName == "update raid strats") ||
+            (actionName == "bg status") ||
+            (actionName == "bg leave") ||
+            (actionName == "move to start") ||
+            (actionName == "move to objective") ||
+            (actionName == "check objective") ||
+            (actionName == "check flag") ||
+            (actionName == "attack enemy flag carrier"))
         {
             return 1.0f;
         }
