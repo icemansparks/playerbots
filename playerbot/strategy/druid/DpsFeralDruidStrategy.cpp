@@ -1575,6 +1575,8 @@ public:
     float GetValue(Action* action) override
     {
         // Only allow stealth actions
+        // Left out: "bg banner" cannot be cast in Cat Form, "arena tactics" resets the strategies and
+        // so drops this multiplier while the bot is still stealthed
         const std::string& actionName = action->getName();
         if ((actionName == "unstealth") ||
             (actionName == "check stealth") ||
@@ -1596,7 +1598,15 @@ public:
             (actionName == "set dead state") ||
             (actionName == "update pvp strats") ||
             (actionName == "update pve strats") ||
-            (actionName == "update raid strats"))
+            (actionName == "update raid strats") ||
+            (actionName == "bg status") ||
+            (actionName == "bg leave") ||
+            (actionName == "move to start") ||
+            (actionName == "move to objective") ||
+            (actionName == "check objective") ||
+            (actionName == "check flag") ||
+            (actionName == "use buff") ||
+            (actionName == "attack enemy flag carrier"))
         {
             return 1.0f;
         }
