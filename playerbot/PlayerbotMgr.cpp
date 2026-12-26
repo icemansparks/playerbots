@@ -2033,6 +2033,18 @@ void PlayerbotHolder::CreateBot(Player* master, const std::string param, std::li
     maxCharsPerAccount = 10;
 #endif
 
+    // Characters are saved asynchronously: the row of a bot created just before can land after the
+    // pick above and fill that account, so pick again before giving up.
+    for (uint32 tries = 0; tries < 3 && sAccountMgr.GetCharactersCount(accountId) >= maxCharsPerAccount; ++tries)
+    {
+        accountId = GetOrCreateAccount(master, error);
+        if (accountId == 0)
+        {
+            messages.push_back(error);
+            return;
+        }
+    }
+
     if (sAccountMgr.GetCharactersCount(accountId) >= maxCharsPerAccount)
     {
         messages.push_back("Account has max characters");
