@@ -38,12 +38,15 @@ namespace ai
 			this->maxAllowedDistance = maxAllowedDistance;
 			this->followAngle = followAngle;
             this->forceMaxDistance = forceMaxDistance;
+			this->startsAtBot = !startPosition;
 			this->startPosition = startPosition ? startPosition : WorldPosition(bot);
 		}
 
 	public:
 		bool CalculateDestination(float* rx, float* ry, float* rz);
         bool isUseful();
+        // CalculateDestination found points, but none within a short walk.
+        bool hasOnlyLongWalks() const { return onlyLongWalks; }
 
 	private:
 		void calculatePossibleDestinations(std::list<FleePoint*> &points);
@@ -51,6 +54,7 @@ namespace ai
 		void cleanup(std::list<FleePoint*> &points);
 		FleePoint* selectOptimalDestination(std::list<FleePoint*> &points);
 		bool isBetterThan(FleePoint* point, FleePoint* other);
+		bool isShortWalk(FleePoint* point);
 		bool isTooCloseToEdge(float x, float y, float z, float angle);
 
 	private:
@@ -59,6 +63,8 @@ namespace ai
 		float followAngle;
         bool forceMaxDistance;
 		WorldPosition startPosition;
+		bool startsAtBot;
+		bool onlyLongWalks = false;
 	};
 
 };
