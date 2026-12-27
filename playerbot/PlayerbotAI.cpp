@@ -5311,6 +5311,16 @@ bool PlayerbotAI::CastSpell(uint32 spellId, Unit* target, Item* itemTarget, bool
         return CastPetSpell(spellId, target);
     }
 
+    // A cast on a target out of sight fails. Refuse it before it stops or turns a bot that is running into sight.
+    // Spells that go to an item, a spot or a loot object, only start at the caster, or find their unit by script, do not need to see the unit.
+    SpellEntry const* losCheckInfo = sServerFacade.LookupSpellInfo(spellId);
+    if (target != bot && losCheckInfo &&
+        !(losCheckInfo->Targets & (TARGET_FLAG_ITEM | TARGET_FLAG_SOURCE_LOCATION | TARGET_FLAG_DEST_LOCATION)) &&
+        losCheckInfo->Effect[0] != SPELL_EFFECT_OPEN_LOCK && losCheckInfo->Effect[0] != SPELL_EFFECT_SKINNING &&
+        !IsSpellWithCasterSourceTargetsOnly(losCheckInfo) && !IsSpellWithScriptUnitTarget(losCheckInfo) &&
+        !IsIgnoreLosSpell(losCheckInfo) && !bot->IsWithinLOSInMap(target, true))
+        return false;
+
     aiObjectContext->GetValue<LastMovement&>("last movement")->Get().Set(NULL);
     aiObjectContext->GetValue<time_t>("stay time")->Set(0);
 

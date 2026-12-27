@@ -138,17 +138,53 @@ bool FleeManager::isBetterThan(FleePoint* point, FleePoint* other)
     return point->sumDistance - other->sumDistance > 0;
 }
 
+// A point below a ledge can be close by and in sight of the target while the walk to it leads around the ledge and out
+// of sight.
+bool FleeManager::isShortWalk(FleePoint* point)
+{
+    float const maxDetour = 1.5f;
+    WorldPosition const destination(startPosition.getMapId(), point->x, point->y, point->z);
+    std::vector<WorldPosition> const path = startPosition.getPathTo(destination, bot);
+    return destination.isPathTo(path, sPlayerbotAIConfig.followDistance) &&
+        startPosition.getPathLength(path) <= startPosition.distance(destination) * maxDetour;
+}
+
 FleePoint* FleeManager::selectOptimalDestination(std::list<FleePoint*> &points)
 {
-	FleePoint* best = NULL;
-	for (std::list<FleePoint*>::iterator i = points.begin(); i != points.end(); i++)
+    points.sort([this](FleePoint* point, FleePoint* other) { return isBetterThan(point, other); });
+    // A path search is expensive, so a bot with only long walks around it gives up after a few.
+    size_t const maxPathSearches = 8;
+    std::vector<WorldPosition> longWalks;
+    for (FleePoint* point : points)
     {
-		FleePoint* point = *i;
-        if (!best || isBetterThan(point, best))
-            best = point;
-	}
+        // The walk starts at the bot only when no other start position was given.
+        if (!startsAtBot)
+            return point;
 
-	return best;
+        if (longWalks.size() >= maxPathSearches)
+            break;
+
+        // Spread the searches: a point right next to one with a long walk has a long walk too.
+        WorldPosition const position(startPosition.getMapId(), point->x, point->y, point->z);
+        if (std::any_of(longWalks.begin(), longWalks.end(), [&position](WorldPosition const& other)
+            { return other.distance(position) < sPlayerbotAIConfig.followDistance; }))
+            continue;
+
+        if (isShortWalk(point))
+            return point;
+
+        longWalks.push_back(position);
+    }
+
+    if (points.empty())
+        return nullptr;
+
+    // Only long walks: worth it to leave an area effect, else the bot fights where it stands.
+    if (bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<bool>("has area debuff", "self target")->Get())
+        return points.front();
+
+    onlyLongWalks = true;
+    return nullptr;
 }
 
 bool FleeManager::CalculateDestination(float* rx, float* ry, float* rz)

@@ -3540,7 +3540,8 @@ bool MovementAction::ChaseTo(WorldObject* obj, float distance, float angle)
     {
         if (!bot->IsStopped() &&
             sServerFacade.GetChaseTarget(bot) == obj && 
-            sServerFacade.GetChaseOffset(bot) == distance)
+            // Out of sight every distance leads to the first point in sight: keep the run when the next spell has another range.
+            (sServerFacade.GetChaseOffset(bot) == distance || !bot->IsWithinLOSInMap(obj, true)))
         {
             bot->SetTarget(obj); //Needed to keep chase going in combat.
             bot->Attack((Unit*)obj, false); //Needed to keep chase going in combat.
@@ -3858,6 +3859,12 @@ bool MovementAction::Flee(Unit *target)
         if (!manager.CalculateDestination(&rx, &ry, &rz))
         {
             AI_VALUE(LastMovement&, "last movement").lastFlee = time(0);
+
+            if (manager.hasOnlyLongWalks())
+            {
+                AI_VALUE(LastMovement&, "last movement").lastFleeTo = WorldPosition();
+                return false;
+            }
 
             if (ai->HasRealPlayerMaster() || ai->IsRealPlayer(target))
                 return false;
