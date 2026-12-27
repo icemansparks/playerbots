@@ -325,8 +325,8 @@ namespace ai
 #endif
 				;
 
-			// useful if no mount or with wsg flag
-			return !bot->IsMounted() || !firstmount;
+			// useful if no mount or with wsg flag, but not in the form already: its prerequisite would drop the form for a recast
+			return CastBuffSpellAction::isUseful() && (!bot->IsMounted() || !firstmount);
 		}
 	};
 
