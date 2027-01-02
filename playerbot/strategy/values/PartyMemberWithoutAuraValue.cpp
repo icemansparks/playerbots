@@ -7,11 +7,41 @@ using namespace ai;
 
 extern std::vector<std::string> split(const std::string &s, char delim);
 
+// The core refuses a buff when the bot's rank is too far above the target's level and no downrank applies
+// (SelectAuraRankForLevel returns null). Such a unit must not stay the picked target, or it blocks everyone behind it.
+// The aura list can hold different spells (Paladin blessings), so a unit is skipped only when none of the known ones fits.
+static std::vector<const SpellEntry*> AuraSpells(PlayerbotAI* ai, const std::vector<std::string>& auras)
+{
+    std::vector<const SpellEntry*> spells;
+    for (const std::string& aura : auras)
+    {
+        const uint32 spellId = ai->GetAiObjectContext()->GetValue<uint32>("spell id", aura)->Get();
+        const SpellEntry* spell = spellId ? sSpellTemplate.LookupEntry<SpellEntry>(spellId) : nullptr;
+        if (spell) // a spell the bot does not know cannot be cast, so it takes no part in the check
+            spells.push_back(spell);
+    }
+    return spells;
+}
+
+static bool CanReceiveAnyRank(const std::vector<const SpellEntry*>& spells, Unit* unit)
+{
+    if (spells.empty())
+        return true;
+
+    for (const SpellEntry* spell : spells)
+    {
+        if (spell->HasAttribute(SPELL_ATTR_EX2_ALLOW_LOW_LEVEL_BUFF) || sSpellMgr.SelectAuraRankForLevel(spell, unit->GetLevel()))
+            return true;
+    }
+
+    return false;
+}
+
 class PlayerWithoutAuraPredicate : public FindPlayerPredicate, public PlayerbotAIAware
 {
 public:
     PlayerWithoutAuraPredicate(PlayerbotAI* ai, std::string aura) :
-        PlayerbotAIAware(ai), FindPlayerPredicate(), auras(split(aura, ',')) {}
+        PlayerbotAIAware(ai), FindPlayerPredicate(), auras(split(aura, ',')), spells(AuraSpells(ai, auras)) {}
 
 public:
     virtual bool Check(Unit* unit) override
@@ -21,6 +51,7 @@ public:
             return false;
 
         if (!sServerFacade.IsAlive(unit)) return false;
+        if (!CanReceiveAnyRank(spells, unit)) return false;
 
         for (std::vector<std::string>::iterator i = auras.begin(); i != auras.end(); ++i)
         {
@@ -44,6 +75,7 @@ public:
 
 private:
     std::vector<std::string> auras;
+    std::vector<const SpellEntry*> spells;
 };
 
 ObjectGuid FriendlyUnitWithoutAuraValue::Calculate()
@@ -84,7 +116,7 @@ class PlayerWithoutMyAuraPredicate : public FindPlayerPredicate, public Playerbo
 {
 public:
     PlayerWithoutMyAuraPredicate(PlayerbotAI* ai, std::string aura) :
-        PlayerbotAIAware(ai), FindPlayerPredicate(), auras(split(aura, ',')) {}
+        PlayerbotAIAware(ai), FindPlayerPredicate(), auras(split(aura, ',')), spells(AuraSpells(ai, auras)) {}
 
 public:
     virtual bool Check(Unit* unit) override
@@ -95,6 +127,7 @@ public:
 
         if (!sServerFacade.IsAlive(unit)) return false;
         if (sServerFacade.GetDistance2d(unit, ai->GetBot()) > 30.0f) return false;
+        if (!CanReceiveAnyRank(spells, unit)) return false;
 
         for (std::vector<std::string>::iterator i = auras.begin(); i != auras.end(); ++i)
         {
@@ -107,6 +140,7 @@ public:
 
 private:
     std::vector<std::string> auras;
+    std::vector<const SpellEntry*> spells;
 };
 
 ObjectGuid PartyMemberWithoutMyAuraValue::Calculate()
@@ -130,12 +164,12 @@ class TankWithoutAuraPredicate : public FindPlayerPredicate, public PlayerbotAIA
 {
 public:
     TankWithoutAuraPredicate(PlayerbotAI* ai, std::string aura) :
-        PlayerbotAIAware(ai), FindPlayerPredicate(), auras(split(aura, ',')) {}
+        PlayerbotAIAware(ai), FindPlayerPredicate(), auras(split(aura, ',')), spells(AuraSpells(ai, auras)) {}
 
 public:
     virtual bool Check(Unit* unit) override
     {
-        if (unit && unit->IsPlayer() && sServerFacade.IsAlive(unit))
+        if (unit && unit->IsPlayer() && sServerFacade.IsAlive(unit) && CanReceiveAnyRank(spells, unit))
         {
             if (ai->IsTank((Player*)unit))
             {
@@ -158,6 +192,7 @@ public:
 
 private:
     std::vector<std::string> auras;
+    std::vector<const SpellEntry*> spells;
 };
 
 ObjectGuid PartyTankWithoutAuraValue::Calculate()
