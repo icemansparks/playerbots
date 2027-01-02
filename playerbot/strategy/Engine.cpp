@@ -134,7 +134,9 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
     ProcessTriggers(minimal);
     PushDefaultActions();
 
-    std::vector<Action*> modifiedActions;
+    // An action pushed again after its multipliers, with the relevance they gave it. Only that basket skips the
+    // multipliers; another basket of the same action, from another trigger, still gets them.
+    std::vector<std::pair<Action*, float>> modifiedActions;
 
     int iterations = 0;
     int iterationsPerTick = queue.Size() * (minimal ? (uint32)(sPlayerbotAIConfig.iterationsPerTick / 2) : sPlayerbotAIConfig.iterationsPerTick);
@@ -203,7 +205,8 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
 
                 if (isUseful)
                 {
-                    if (std::find(modifiedActions.begin(), modifiedActions.end(), action) == modifiedActions.end())
+                    bool const isHeld = std::find(modifiedActions.begin(), modifiedActions.end(), std::make_pair(action, relevance)) != modifiedActions.end();
+                    if (!isHeld)
                     {
                         for (std::list<Multiplier*>::iterator i = multipliers.begin(); i != multipliers.end(); i++)
                         {
@@ -224,7 +227,7 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                         ActionBasket* peekAction = queue.Peek();
                         if (peekAction && peekAction->getRelevance() > relevance)
                         {
-                            modifiedActions.push_back(action);
+                            modifiedActions.push_back(std::make_pair(action, relevance));
                             PushAgain(actionNode, relevance, event);
                             continue;
                         }
@@ -235,6 +238,8 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                         LogAction("A:%s - PREREQ", action->getName().c_str());
                         if (MultiplyAndPush(actionNode->getPrerequisites(), relevance + 0.02, false, event, "prereq"))
                         {
+                            if (isHeld)
+                                modifiedActions.push_back(std::make_pair(action, static_cast<float>(relevance + 0.01)));
                             PushAgain(actionNode, relevance + 0.01, event);
                             continue;
                         }
