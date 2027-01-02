@@ -665,6 +665,10 @@ namespace ai
 
         bool Execute(Event& event) override
         {
+            // The item cheat applies its auras directly, past the cast checks, so control is checked here.
+            if (bot->hasUnitState(UNIT_STAT_CAN_NOT_REACT_OR_LOST_CONTROL))
+                return false;
+
             if (sServerFacade.IsInCombat(bot))
                 return false;
 
@@ -750,7 +754,7 @@ namespace ai
 
         bool isPossible() override
         {
-            return !sServerFacade.IsInCombat(bot) && UseAction::isPossible();
+            return !sServerFacade.IsInCombat(bot) && !bot->hasUnitState(UNIT_STAT_CAN_NOT_REACT_OR_LOST_CONTROL) && UseAction::isPossible();
         }
     };
 
@@ -761,6 +765,10 @@ namespace ai
 
         bool Execute(Event& event) override
         {
+            // The item cheat applies its auras directly, past the cast checks, so control is checked here.
+            if (bot->hasUnitState(UNIT_STAT_CAN_NOT_REACT_OR_LOST_CONTROL))
+                return false;
+
             if (sServerFacade.IsInCombat(bot))
                 return false;
 
@@ -826,7 +834,7 @@ namespace ai
 
         bool isPossible() override
         {
-            return !sServerFacade.IsInCombat(bot) && UseAction::isPossible();
+            return !sServerFacade.IsInCombat(bot) && !bot->hasUnitState(UNIT_STAT_CAN_NOT_REACT_OR_LOST_CONTROL) && UseAction::isPossible();
         }
     };
 }
